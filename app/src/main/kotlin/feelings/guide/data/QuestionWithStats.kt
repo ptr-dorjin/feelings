@@ -6,4 +6,5 @@ data class QuestionWithStats(
     val question: QuestionEntity,
     val answerCount: Int,
     val lastAnsweredAt: LocalDateTime?,
+    val reminder: Reminder? = null,
 )

@@ -1,18 +1,22 @@
 package feelings.guide.ui.questions
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -20,6 +24,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -27,7 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,11 +39,14 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,18 +57,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import feelings.guide.R
 import feelings.guide.data.CODE_FEELINGS
 import feelings.guide.data.QuestionEntity
 import feelings.guide.data.QuestionWithStats
 import feelings.guide.util.relativeTimeLabel
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,8 +90,35 @@ fun QuestionListScreen(
     var editingQuestion by remember { mutableStateOf<QuestionEntity?>(null) }
     var deletingQuestion by remember { mutableStateOf<QuestionWithStats?>(null) }
     var hidingQuestion by remember { mutableStateOf<QuestionEntity?>(null) }
+    var reminderQuestionId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    val timeFormatPattern by viewModel.timeFormatPattern.collectAsState()
+    val timeFormatter = remember(timeFormatPattern) { DateTimeFormatter.ofPattern(timeFormatPattern) }
+
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val notificationsDisabledMessage = stringResource(R.string.msg_notifications_disabled)
+    fun showNotificationsDisabled() {
+        scope.launch { snackbarHostState.showSnackbar(notificationsDisabledMessage) }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (!granted) showNotificationsDisabled() }
+
+    /** Reminders are only useful if they can be shown: ask for the permission once one is set. */
+    fun ensureNotificationsAllowed() {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        when {
+            needsPermission -> notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            !NotificationManagerCompat.from(context).areNotificationsEnabled() -> showNotificationsDisabled()
+        }
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.title_questions_screen)) },
@@ -121,11 +159,13 @@ fun QuestionListScreen(
             items(questions, key = { it.question.id }) { item ->
                 QuestionCard(
                     item = item,
+                    timeFormatter = timeFormatter,
                     onClick = { onNavigateToAnswer(item.question.id) },
                     onLogClick = { onNavigateToLog(item.question.id) },
                     onEditClick = { editingQuestion = item.question },
                     onDeleteClick = { deletingQuestion = item },
                     onHideClick = { hidingQuestion = item.question },
+                    onReminderClick = { reminderQuestionId = item.question.id },
                 )
             }
         }
@@ -164,6 +204,25 @@ fun QuestionListScreen(
         )
     }
 
+    reminderQuestionId?.let { id ->
+        // Looked up live so the dialog closes by itself if the question disappears meanwhile.
+        val item = questions.firstOrNull { it.question.id == id } ?: return@let
+        ReminderDialog(
+            current = item.reminder,
+            is24Hour = timeFormatPattern.contains('H'),
+            onDismiss = { reminderQuestionId = null },
+            onSave = { reminder ->
+                viewModel.setReminder(item.question, reminder)
+                reminderQuestionId = null
+                ensureNotificationsAllowed()
+            },
+            onTurnOff = {
+                viewModel.clearReminder(item.question)
+                reminderQuestionId = null
+            },
+        )
+    }
+
     hidingQuestion?.let { question ->
         HideQuestionDialog(
             onDismiss = { hidingQuestion = null },
@@ -178,11 +237,13 @@ fun QuestionListScreen(
 @Composable
 private fun QuestionCard(
     item: QuestionWithStats,
+    timeFormatter: DateTimeFormatter,
     onClick: () -> Unit,
     onLogClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onHideClick: () -> Unit,
+    onReminderClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val question = item.question
@@ -216,12 +277,44 @@ private fun QuestionCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            item.reminder?.let { reminder ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.Notifications,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = reminderSummary(reminder, timeFormatter),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(start = 4.dp)
+                            .testTag("questionReminderSummary_${question.text}"),
+                    )
+                }
+            }
             Row(
                 horizontalArrangement = Arrangement.End,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
             ) {
+                IconButton(onClick = onReminderClick, modifier = Modifier.testTag("questionReminder_${question.text}")) {
+                    if (item.reminder != null) {
+                        Icon(
+                            Icons.Filled.NotificationsActive,
+                            contentDescription = stringResource(R.string.cd_reminder),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Icon(Icons.Outlined.Notifications, contentDescription = stringResource(R.string.cd_reminder))
+                    }
+                }
                 IconButton(onClick = onLogClick, modifier = Modifier.testTag("questionLog_${question.text}")) {
                     Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.cd_log))
                 }
@@ -273,7 +366,12 @@ private fun QuestionEditBottomSheet(
     onSave: (String) -> Unit,
 ) {
     var text by rememberSaveable(question?.id) { mutableStateOf(question?.text ?: "") }
-    val sheetState = rememberModalBottomSheetState()
+    // No half-open state: by default even a short sheet gets one, at the same height as fully
+    // open, and Back may then "shrink" the sheet to it, with no visible effect, instead of closing.
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val scope = rememberCoroutineScope()
 
     // ModalBottomSheet owns a dismiss animation tied to sheetState; removing this composable from

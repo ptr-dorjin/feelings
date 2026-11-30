@@ -11,6 +11,10 @@ APK_TEST=~/feelings/app/build/outputs/apk/androidTest/debug/app-debug-androidTes
 
 declare -a filtered_devices
 
+# The emulator's host Vulkan path segfaults right after window creation on this machine's
+# hybrid Intel/NVIDIA setup. Disabling only Vulkan keeps hardware-accelerated GLES.
+EMULATOR_OPTS=(-feature -Vulkan)
+
 # Serial of the emulator most recently started by start_device, e.g. "emulator-5554".
 # Every adb call must target it explicitly with -s: a bare $ADB call is ambiguous
 # whenever more than one emulator is online at once.
@@ -44,9 +48,9 @@ start_device() {
     mapfile -t before_serials < <(list_emulator_serials)
 
     if $cold; then
-        $EMULATOR -avd ${device} -no-snapshot-load 2>&1 1>/dev/null &
+        $EMULATOR -avd ${device} "${EMULATOR_OPTS[@]}" -no-snapshot-load 2>&1 1>/dev/null &
     else
-        $EMULATOR -avd ${device} 2>&1 1>/dev/null &
+        $EMULATOR -avd ${device} "${EMULATOR_OPTS[@]}" 2>&1 1>/dev/null &
     fi
     EMULATOR_PID=$!
     echo "Emulator PID: $EMULATOR_PID"

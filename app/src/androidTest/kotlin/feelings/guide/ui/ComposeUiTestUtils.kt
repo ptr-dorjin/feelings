@@ -2,6 +2,7 @@ package feelings.guide.ui
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -16,7 +17,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import feelings.guide.R
+import feelings.guide.reminder.ReminderTestUtils
 import kotlin.random.Random
 
 typealias ComposeRule = AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>
@@ -40,8 +44,19 @@ fun ComposeRule.waitUntilGone(tag: String, timeoutMillis: Long = 5000) {
     waitUntil(timeoutMillis) { onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 }
 
-fun ComposeRule.waitUntilTextGone(text: String, timeoutMillis: Long = 5000) {
-    waitUntil(timeoutMillis) { onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
+/**
+ * Presses the real Back button as a user would: once to close the keyboard if it's shown (waiting
+ * briefly for it to appear), then once more for the screen underneath.
+ */
+fun ComposeRule.closeKeyboardAndPressBack() {
+    val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    fun keyboardShown() = ReminderTestUtils.shell("dumpsys input_method").contains("mInputShown=true")
+    if (ReminderTestUtils.await(5000) { keyboardShown() }) {
+        device.pressBack()
+        check(ReminderTestUtils.await(5000) { !keyboardShown() }) { "The keyboard didn't close" }
+    }
+    waitForIdle()
+    device.pressBack()
 }
 
 // ---- Questions screen ----
@@ -151,6 +166,42 @@ fun ComposeRule.hideQuestion(question: String) {
     waitUntilTextExists(str(R.string.title_confirm_hide_question_dialog))
     onNodeWithText(str(R.string.btn_hide)).performClick()
     waitUntilGone("questionCard_$question")
+}
+
+fun ComposeRule.openReminderDialog(question: String) {
+    scrollToQuestionIcon("questionReminder_$question")
+    onNodeWithTag("questionReminder_$question").performClick()
+    waitUntilExists("reminderDialog")
+}
+
+/** Sets an interval reminder of [value] [unit]s ("MINUTES" or "HOURS") via the reminder dialog. */
+fun ComposeRule.setIntervalReminder(question: String, value: Int, unit: String) {
+    openReminderDialog(question)
+    onNodeWithTag("reminderType_INTERVAL").performClick()
+    onNodeWithTag("reminderIntervalField").performTextReplacement(value.toString())
+    onNodeWithTag("reminderUnit_$unit").performClick()
+    onNodeWithTag("reminderSaveButton").performClick()
+    waitUntilGone("reminderDialog")
+}
+
+// The summary is a plain Text inside the clickable card, whose semantics merge into the card's —
+// so it's only addressable by its own testTag in the unmerged tree.
+fun ComposeRule.checkReminderSummary(question: String, summary: String, substring: Boolean = false) {
+    waitUntil(5000) {
+        onAllNodes(
+            hasTestTag("questionReminderSummary_$question") and hasText(summary, substring = substring),
+            useUnmergedTree = true,
+        )
+            .fetchSemanticsNodes().isNotEmpty()
+    }
+}
+
+fun ComposeRule.checkNoReminderSummary(question: String) {
+    waitAndScrollToQuestion(question)
+    waitUntil(5000) {
+        onAllNodesWithTag("questionReminderSummary_$question", useUnmergedTree = true)
+            .fetchSemanticsNodes().isEmpty()
+    }
 }
 
 fun ComposeRule.openLogByQuestion(question: String) {

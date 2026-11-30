@@ -10,8 +10,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 const val DATABASE_NAME = "FeelingsGuide.db"
 
 @Database(
-    entities = [QuestionEntity::class, AnswerEntity::class],
-    version = 4,
+    entities = [QuestionEntity::class, AnswerEntity::class, ReminderConfigEntity::class],
+    version = 5,
     // Schema export is disabled: Room 2.8.4's KSP schema-bundle (de)serialization crashes
     // (AbstractMethodError) against the kotlinx-serialization-core version Navigation-Compose's
     // type-safe args pull onto the KSP processor classpath in this toolchain. Migrations below
@@ -22,6 +22,7 @@ const val DATABASE_NAME = "FeelingsGuide.db"
 abstract class FeelingsDatabase : RoomDatabase() {
     abstract fun questionDao(): QuestionDao
     abstract fun answerDao(): AnswerDao
+    abstract fun reminderConfigDao(): ReminderConfigDao
 }
 
 /**
@@ -74,6 +75,22 @@ fun migration3To4(context: Context): Migration = object : Migration(3, 4) {
         db.execSQL("CREATE INDEX IF NOT EXISTS index_answer_date_time ON answer(date_time)")
 
         insertMissingBuiltInQuestions(db, context)
+    }
+}
+
+/** v4 -> v5: adds the per-question `reminder_config` table (see [ReminderConfigEntity]). */
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS `reminder_config` (
+                `question_id` INTEGER NOT NULL,
+                `type` TEXT NOT NULL,
+                `interval_minutes` INTEGER,
+                `time_of_day_minutes` INTEGER,
+                PRIMARY KEY(`question_id`),
+                FOREIGN KEY(`question_id`) REFERENCES `question`(`_id`) ON UPDATE NO ACTION ON DELETE CASCADE
+            )"""
+        )
     }
 }
 

@@ -10,6 +10,7 @@ import dagger.hilt.testing.TestInstallIn
 import feelings.guide.data.AnswerDao
 import feelings.guide.data.FeelingsDatabase
 import feelings.guide.data.QuestionDao
+import feelings.guide.data.ReminderConfigDao
 import feelings.guide.data.SeedCallback
 import javax.inject.Singleton
 
@@ -30,4 +31,7 @@ object TestDatabaseModule {
 
     @Provides
     fun provideAnswerDao(database: FeelingsDatabase): AnswerDao = database.answerDao()
+
+    @Provides
+    fun provideReminderConfigDao(database: FeelingsDatabase): ReminderConfigDao = database.reminderConfigDao()
 }

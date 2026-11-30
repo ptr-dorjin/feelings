@@ -132,4 +132,30 @@
     <string name="cd_add_question">Dodaj pitanje</string>
     <string name="cd_settings">Podešavanja</string>
     <string name="cd_more">Više opcija</string>
+
+    <string name="cd_reminder">Podsetnik</string>
+    <string name="title_reminder_dialog">Podsetnik</string>
+    <string name="reminder_type_interval">Interval</string>
+    <string name="reminder_type_daily">Dnevno</string>
+    <string name="reminder_every_label">Svakih</string>
+    <string name="reminder_unit_minutes">Minuti</string>
+    <string name="reminder_unit_hours">Sati</string>
+    <string name="reminder_interval_invalid">Unesite broj od 1 do %1$d</string>
+    <string name="reminder_daily_time_label">Podseti me svakog dana u</string>
+    <plurals name="reminder_summary_every_minutes">
+        <item quantity="one">Svaki %1$d minut</item>
+        <item quantity="few">Svaka %1$d minuta</item>
+        <item quantity="other">Svakih %1$d minuta</item>
+    </plurals>
+    <plurals name="reminder_summary_every_hours">
+        <item quantity="one">Svaki %1$d sat</item>
+        <item quantity="few">Svaka %1$d sata</item>
+        <item quantity="other">Svakih %1$d sati</item>
+    </plurals>
+    <string name="reminder_summary_daily">Svakog dana u %1$s</string>
+    <string name="btn_turn_off">Isključi</string>
+    <string name="msg_notifications_disabled">Obaveštenja su isključena, pa se podsetnici neće prikazivati</string>
+    <string name="notification_channel_reminders">Podsetnici</string>
+    <string name="notification_channel_reminders_description">Podsetnici da odgovorite na pitanja</string>
+    <string name="notification_reminder_text">Dodirnite da odgovorite</string>
 </resources>

@@ -2,7 +2,7 @@ package feelings.guide.ui.nav
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Article
+import androidx.compose.material.icons.automirrored.outlined.Article
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DrawerValue
@@ -44,7 +44,10 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeelingsGuideApp() {
+fun FeelingsGuideApp(
+    answerQuestionId: Long? = null,
+    onAnswerQuestionHandled: () -> Unit = {},
+) {
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -60,6 +63,17 @@ fun FeelingsGuideApp() {
         appSnackbarViewModel.snackbarEventBus.events.collect { messageRes ->
             appSnackbarHostState.showSnackbar(resources.getString(messageRes))
         }
+    }
+
+    LaunchedEffect(answerQuestionId) {
+        if (answerQuestionId == null) return@LaunchedEffect
+        scope.launch { drawerState.close() }
+        navController.navigate(Routes.answer(answerQuestionId)) {
+            // Replace an answer screen that's already on top rather than stacking another.
+            popUpTo(Routes.QUESTIONS)
+            launchSingleTop = true
+        }
+        onAnswerQuestionHandled()
     }
 
     fun navigateTopLevel(route: String) {
@@ -93,7 +107,7 @@ fun FeelingsGuideApp() {
                 )
                 NavigationDrawerItem(
                     label = { Text(stringResource(R.string.nav_drawer_item_questions)) },
-                    icon = { Icon(Icons.Outlined.Article, contentDescription = null) },
+                    icon = { Icon(Icons.AutoMirrored.Outlined.Article, contentDescription = null) },
                     selected = currentRoute == Routes.QUESTIONS,
                     onClick = { navigateTopLevel(Routes.QUESTIONS) },
                     modifier = Modifier.padding(horizontal = 12.dp),

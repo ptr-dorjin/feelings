@@ -21,15 +21,21 @@ class QuestionRepository @Inject constructor(
     private val database: FeelingsDatabase,
     private val questionDao: QuestionDao,
     private val answerDao: AnswerDao,
+    private val reminderConfigDao: ReminderConfigDao,
+    private val reminderRepository: ReminderRepository,
     private val settingsDataStore: DataStore<Preferences>,
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     fun observeVisibleWithStats(): Flow<List<QuestionWithStats>> =
-        combine(questionDao.observeVisible(), answerDao.observeStats()) { questions, stats ->
+        combine(
+            questionDao.observeVisible(),
+            answerDao.observeStats(),
+            reminderRepository.observeAll(),
+        ) { questions, stats, reminders ->
             val statsByQuestion = stats.associateBy { it.questionId }
             questions.map { question ->
                 val stat = statsByQuestion[question.id]
-                QuestionWithStats(question, stat?.count ?: 0, stat?.lastAnsweredAt)
+                QuestionWithStats(question, stat?.count ?: 0, stat?.lastAnsweredAt, reminders[question.id])
             }
         }
 
@@ -38,8 +44,6 @@ class QuestionRepository @Inject constructor(
     suspend fun getById(id: Long): QuestionEntity? = questionDao.getById(id)
 
     fun observeAll(): Flow<List<QuestionEntity>> = questionDao.observeAll()
-
-    suspend fun getAllAsList(): List<QuestionEntity> = questionDao.getAllAsList()
 
     fun observeHiddenBuiltInCount(): Flow<Int> = questionDao.observeHiddenBuiltInCount()
 
@@ -57,19 +61,31 @@ class QuestionRepository @Inject constructor(
         questionDao.update(existing.copy(text = text))
     }
 
-    /** Atomically soft-deletes a user question and, optionally, all of its answers. */
+    /**
+     * Atomically soft-deletes a user question, its reminder config and, optionally, all of its
+     * answers. (The config's ON DELETE CASCADE doesn't apply: the question row itself is kept.)
+     */
     suspend fun deleteQuestion(id: Long, alsoDeleteAnswers: Boolean) {
         database.withTransaction {
             questionDao.softDeleteUserQuestion(id)
+            reminderConfigDao.deleteByQuestionId(id)
             if (alsoDeleteAnswers) {
                 answerDao.deleteByQuestionId(id)
             }
         }
+        reminderRepository.cancel(id)
     }
 
-    suspend fun hideQuestion(id: Long) = questionDao.hideBuiltIn(id)
+    /** A hidden question's reminder config is kept, but its alarm is stopped until it's restored. */
+    suspend fun hideQuestion(id: Long) {
+        questionDao.hideBuiltIn(id)
+        reminderRepository.cancel(id)
+    }
 
-    suspend fun restoreHidden() = questionDao.restoreHidden()
+    suspend fun restoreHidden() {
+        questionDao.restoreHidden()
+        reminderRepository.rescheduleAll()
+    }
 
     /**
      * Built-in question text was localized when it was inserted. Since the app no longer lets

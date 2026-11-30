@@ -10,7 +10,9 @@ import dagger.hilt.components.SingletonComponent
 import feelings.guide.data.AnswerDao
 import feelings.guide.data.DATABASE_NAME
 import feelings.guide.data.FeelingsDatabase
+import feelings.guide.data.MIGRATION_4_5
 import feelings.guide.data.QuestionDao
+import feelings.guide.data.ReminderConfigDao
 import feelings.guide.data.SeedCallback
 import feelings.guide.data.migration3To4
 import javax.inject.Singleton
@@ -23,7 +25,7 @@ object DatabaseModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): FeelingsDatabase =
         Room.databaseBuilder(context, FeelingsDatabase::class.java, DATABASE_NAME)
-            .addMigrations(migration3To4(context))
+            .addMigrations(migration3To4(context), MIGRATION_4_5)
             .addCallback(SeedCallback(context))
             .build()
 
@@ -32,4 +34,7 @@ object DatabaseModule {
 
     @Provides
     fun provideAnswerDao(database: FeelingsDatabase): AnswerDao = database.answerDao()
+
+    @Provides
+    fun provideReminderConfigDao(database: FeelingsDatabase): ReminderConfigDao = database.reminderConfigDao()
 }

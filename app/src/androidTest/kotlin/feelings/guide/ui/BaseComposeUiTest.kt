@@ -1,8 +1,10 @@
 package feelings.guide.ui
 
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
+import feelings.guide.reminder.ReminderTestUtils
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 
@@ -23,5 +25,14 @@ abstract class BaseComposeUiTest {
     @Before
     fun setUpHilt() {
         hiltRule.inject()
+    }
+
+    /**
+     * Reminders set during a test would otherwise stay registered with AlarmManager; one going off
+     * after the test, when its Hilt component is gone, would crash the test process.
+     */
+    @After
+    fun cancelReminderAlarms() {
+        ReminderTestUtils.cancelAllReminderAlarms()
     }
 }

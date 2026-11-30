@@ -14,6 +14,7 @@ import feelings.guide.ui.BaseComposeUiTest
 import feelings.guide.ui.addUserQuestion
 import feelings.guide.ui.answerQuestion
 import feelings.guide.ui.checkQuestion
+import feelings.guide.ui.closeKeyboardAndPressBack
 import feelings.guide.ui.deleteUserQuestion
 import feelings.guide.ui.editUserQuestion
 import feelings.guide.ui.openAnswerScreen
@@ -111,7 +112,7 @@ class EditUserQuestionUITest : BaseComposeUiTest() {
         composeRule.addUserQuestion(question)
         composeRule.openEditQuestionDialog(question)
 
-        pressBack()
+        composeRule.closeKeyboardAndPressBack()
 
         composeRule.waitUntilGone("questionSheetTextField")
         composeRule.deleteUserQuestion(question)

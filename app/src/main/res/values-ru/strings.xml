@@ -139,4 +139,32 @@
     <string name="cd_add_question">Добавить вопрос</string>
     <string name="cd_settings">Настройки</string>
     <string name="cd_more">Ещё</string>
+
+    <string name="cd_reminder">Напоминание</string>
+    <string name="title_reminder_dialog">Напоминание</string>
+    <string name="reminder_type_interval">Интервал</string>
+    <string name="reminder_type_daily">Ежедневно</string>
+    <string name="reminder_every_label">Каждые</string>
+    <string name="reminder_unit_minutes">Минуты</string>
+    <string name="reminder_unit_hours">Часы</string>
+    <string name="reminder_interval_invalid">Введите число от 1 до %1$d</string>
+    <string name="reminder_daily_time_label">Напоминать каждый день в</string>
+    <plurals name="reminder_summary_every_minutes">
+        <item quantity="one">Каждую %1$d минуту</item>
+        <item quantity="few">Каждые %1$d минуты</item>
+        <item quantity="many">Каждые %1$d минут</item>
+        <item quantity="other">Каждые %1$d минуты</item>
+    </plurals>
+    <plurals name="reminder_summary_every_hours">
+        <item quantity="one">Каждый %1$d час</item>
+        <item quantity="few">Каждые %1$d часа</item>
+        <item quantity="many">Каждые %1$d часов</item>
+        <item quantity="other">Каждые %1$d часа</item>
+    </plurals>
+    <string name="reminder_summary_daily">Ежедневно в %1$s</string>
+    <string name="btn_turn_off">Выключить</string>
+    <string name="msg_notifications_disabled">Уведомления отключены, напоминания не будут показываться</string>
+    <string name="notification_channel_reminders">Напоминания</string>
+    <string name="notification_channel_reminders_description">Напоминания ответить на вопросы</string>
+    <string name="notification_reminder_text">Нажмите, чтобы ответить</string>
 </resources>

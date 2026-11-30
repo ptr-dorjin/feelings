@@ -5,7 +5,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.testing.HiltAndroidTest
 import feelings.guide.R
@@ -14,6 +13,7 @@ import feelings.guide.ui.addUserQuestion
 import feelings.guide.ui.checkNoQuestion
 import feelings.guide.ui.checkQuestion
 import feelings.guide.ui.checkSaveDisabledInQuestionSheet
+import feelings.guide.ui.closeKeyboardAndPressBack
 import feelings.guide.ui.deleteUserQuestion
 import feelings.guide.ui.randomAlphanumericString
 import feelings.guide.ui.waitUntilExists
@@ -65,7 +65,7 @@ class AddUserQuestionUITest : BaseComposeUiTest() {
         composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.cd_add_question)).performClick()
         composeRule.waitUntilExists("questionSheetTextField")
 
-        pressBack()
+        composeRule.closeKeyboardAndPressBack()
 
         composeRule.waitUntilGone("questionSheetTextField")
     }

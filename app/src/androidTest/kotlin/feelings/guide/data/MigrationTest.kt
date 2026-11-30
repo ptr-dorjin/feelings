@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * Builds a legacy (pre-Room) v3 SQLite database by hand — using the exact DDL the old
- * SQLiteOpenHelper used — then runs the v3->v4 migration against it and verifies the data,
+ * SQLiteOpenHelper used — then runs the v3->v4->v5 migrations against it and verifies the data,
  * including a soft-deleted deprecated built-in question and its answer, survives.
  */
 @RunWith(AndroidJUnit4::class)
@@ -80,7 +80,7 @@ class MigrationTest {
         }
 
         val db = Room.databaseBuilder(context, FeelingsDatabase::class.java, dbName)
-            .addMigrations(migration3To4(context))
+            .addMigrations(migration3To4(context), MIGRATION_4_5)
             .build()
 
         val questions = db.questionDao().getAllAsList()
@@ -129,7 +129,7 @@ class MigrationTest {
         }
 
         val db = Room.databaseBuilder(context, FeelingsDatabase::class.java, dbName)
-            .addMigrations(migration3To4(context))
+            .addMigrations(migration3To4(context), MIGRATION_4_5)
             .build()
 
         val questions = db.questionDao().getAllAsList()
@@ -142,6 +142,29 @@ class MigrationTest {
         // Pre-existing built-ins and the user question aren't duplicated or altered.
         assertThat(questions.count { it.code == "q_feelings" }).isEqualTo(1)
         assertThat(questions.count { it.isUser }).isEqualTo(1)
+
+        db.close()
+    }
+
+    /** v4 -> v5 adds `reminder_config`; Room validates its schema on open, then it must be usable. */
+    @Test
+    fun migrate4To5_addsUsableReminderConfigTable() = runBlocking {
+        dbFile.delete()
+
+        createLegacyV3Database { db ->
+            db.execSQL(
+                "INSERT INTO question (_id, code, text, description, is_user, is_deleted, is_hidden) VALUES (10, NULL, 'Mine', NULL, 1, 0, 0)"
+            )
+        }
+
+        val db = Room.databaseBuilder(context, FeelingsDatabase::class.java, dbName)
+            .addMigrations(migration3To4(context), MIGRATION_4_5)
+            .build()
+
+        val dao = db.reminderConfigDao()
+        assertThat(dao.getAll()).isEmpty()
+        dao.upsert(ReminderConfigEntity.from(10, Reminder.Interval(45)))
+        assertThat(dao.getByQuestionId(10)?.toReminder()).isEqualTo(Reminder.Interval(45))
 
         db.close()
     }
