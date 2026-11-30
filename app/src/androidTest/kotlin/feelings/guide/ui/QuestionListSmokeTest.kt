@@ -18,6 +18,8 @@ class QuestionListSmokeTest : BaseComposeUiTest() {
     @Test
     fun questionsScreen_showsSeededBuiltInQuestions() {
         composeRule.onNodeWithTag("questionsList").assertExists()
+        // The seeded questions load from Room asynchronously.
+        composeRule.waitUntilExists("questionCard_What do I feel right now?")
         composeRule.onNodeWithTag("questionCard_What do I feel right now?").assertExists()
         composeRule.onNodeWithTag("questionCard_Who can I thank?").assertExists()
     }

@@ -20,7 +20,7 @@ import feelings.guide.ui.hideQuestion
 import feelings.guide.ui.openFullLog
 import feelings.guide.ui.randomAlphanumericString
 import feelings.guide.ui.restoreBuiltInQuestions
-import feelings.guide.ui.scrollToQuestion
+import feelings.guide.ui.waitAndScrollToQuestion
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -77,7 +77,7 @@ class HideQuestionUITest : BaseComposeUiTest() {
     @Test
     fun hideCancelled_questionIsStillOnTheList() {
         val question = composeRule.activity.getString(R.string.q_text_do_others)
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionHide_$question").performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.btn_cancel)).performClick()
 
@@ -94,7 +94,7 @@ class HideQuestionUITest : BaseComposeUiTest() {
         val question = "Test user question has no hide icon ${randomAlphanumericString()}?"
         composeRule.addUserQuestion(question)
 
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionHide_$question").assertDoesNotExist()
 
         composeRule.deleteUserQuestion(question)

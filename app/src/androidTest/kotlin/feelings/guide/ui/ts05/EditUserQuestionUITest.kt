@@ -22,7 +22,7 @@ import feelings.guide.ui.openEditQuestionDialog
 import feelings.guide.ui.openFullLog
 import feelings.guide.ui.openLogByQuestion
 import feelings.guide.ui.randomAlphanumericString
-import feelings.guide.ui.scrollToQuestion
+import feelings.guide.ui.waitAndScrollToQuestion
 import feelings.guide.ui.textOfFirstWithTag
 import feelings.guide.ui.textOfTag
 import feelings.guide.ui.waitUntilBackOnQuestionsScreen
@@ -121,14 +121,14 @@ class EditUserQuestionUITest : BaseComposeUiTest() {
     @Test
     fun feelingsQuestion_hasNoEditIcon() {
         val question = composeRule.activity.getString(R.string.q_text_feelings)
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionEdit_$question").assertDoesNotExist()
     }
 
     @Test
     fun builtInQuestion_hasNoEditIcon() {
         val question = composeRule.activity.getString(R.string.q_text_do_body)
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionEdit_$question").assertDoesNotExist()
     }
 }

@@ -65,6 +65,7 @@ class ReminderRepositoryTest {
     fun setUp() {
         hiltRule.inject()
         ReminderTestUtils.cancelAllReminderAlarms()
+        ReminderTestUtils.clearNotifications()
     }
 
     @After

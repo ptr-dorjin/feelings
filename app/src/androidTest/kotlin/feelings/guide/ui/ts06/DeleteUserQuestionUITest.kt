@@ -17,7 +17,7 @@ import feelings.guide.ui.clearDeletedAnswers
 import feelings.guide.ui.deleteUserQuestion
 import feelings.guide.ui.openFullLog
 import feelings.guide.ui.randomAlphanumericString
-import feelings.guide.ui.scrollToQuestion
+import feelings.guide.ui.waitAndScrollToQuestion
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -78,7 +78,7 @@ class DeleteUserQuestionUITest : BaseComposeUiTest() {
         val question = "Test delete cancelled - question is still on the list ${randomAlphanumericString()}?"
         composeRule.addUserQuestion(question)
 
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionDelete_$question").performClick()
         composeRule.onNodeWithText(composeRule.activity.getString(R.string.btn_cancel)).performClick()
 
@@ -89,14 +89,14 @@ class DeleteUserQuestionUITest : BaseComposeUiTest() {
     @Test
     fun feelingsQuestion_hasNoDeleteIcon() {
         val question = composeRule.activity.getString(R.string.q_text_feelings)
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionDelete_$question").assertDoesNotExist()
     }
 
     @Test
     fun builtInQuestion_hasNoDeleteIcon() {
         val question = composeRule.activity.getString(R.string.q_text_do_body)
-        composeRule.scrollToQuestion(question)
+        composeRule.waitAndScrollToQuestion(question)
         composeRule.onNodeWithTag("questionDelete_$question").assertDoesNotExist()
     }
 }

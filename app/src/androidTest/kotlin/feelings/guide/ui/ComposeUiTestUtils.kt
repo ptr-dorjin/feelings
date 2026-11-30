@@ -1,5 +1,6 @@
 package feelings.guide.ui
 
+import android.os.SystemClock
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -61,7 +62,7 @@ fun ComposeRule.closeKeyboardAndPressBack() {
 
 // ---- Questions screen ----
 
-fun ComposeRule.scrollToQuestion(question: String) {
+private fun ComposeRule.scrollToQuestion(question: String) {
     onNodeWithTag("questionsList").performScrollToNode(hasTestTag("questionCard_$question"))
 }
 
@@ -70,11 +71,13 @@ fun ComposeRule.scrollToQuestion(question: String) {
  * yet — e.g. right after creating it, before the Room write has propagated back through the Flow
  * into the LazyColumn's data. performScrollToNode alone can only bring an already-present-but-
  * off-screen item into view; it can't wait for the item to exist in the first place.
+ *
+ * Like the other retry loops here, the deadline uses elapsed time: see [ReminderTestUtils.await].
  */
 fun ComposeRule.waitAndScrollToQuestion(question: String, timeoutMillis: Long = 8000) {
-    val deadline = System.currentTimeMillis() + timeoutMillis
+    val deadline = SystemClock.elapsedRealtime() + timeoutMillis
     var lastError: Throwable? = null
-    while (System.currentTimeMillis() < deadline) {
+    while (SystemClock.elapsedRealtime() < deadline) {
         try {
             scrollToQuestion(question)
             return
@@ -92,9 +95,9 @@ fun ComposeRule.waitAndScrollToQuestion(question: String, timeoutMillis: Long = 
  * which case `performClick()` silently fails to land — this scrolls to the exact target instead.
  */
 private fun ComposeRule.scrollToQuestionIcon(tag: String, timeoutMillis: Long = 8000) {
-    val deadline = System.currentTimeMillis() + timeoutMillis
+    val deadline = SystemClock.elapsedRealtime() + timeoutMillis
     var lastError: Throwable? = null
-    while (System.currentTimeMillis() < deadline) {
+    while (SystemClock.elapsedRealtime() < deadline) {
         try {
             onNodeWithTag("questionsList").performScrollToNode(hasTestTag(tag))
             return
@@ -211,7 +214,8 @@ fun ComposeRule.openLogByQuestion(question: String) {
 }
 
 fun ComposeRule.openAnswerScreen(question: String) {
-    scrollToQuestion(question)
+    // Often a test's first step, when the questions may not have loaded from Room yet.
+    waitAndScrollToQuestion(question)
     onNodeWithTag("questionCard_$question").performClick()
 }
 
@@ -291,9 +295,9 @@ fun ComposeRule.clearDeletedAnswers() {
 fun ComposeRule.scrollToAnswerRow(answer: String) = scrollToLogIcon("deleteAnswer_$answer")
 
 private fun ComposeRule.scrollToLogIcon(tag: String, timeoutMillis: Long = 8000) {
-    val deadline = System.currentTimeMillis() + timeoutMillis
+    val deadline = SystemClock.elapsedRealtime() + timeoutMillis
     var lastError: Throwable? = null
-    while (System.currentTimeMillis() < deadline) {
+    while (SystemClock.elapsedRealtime() < deadline) {
         try {
             onNodeWithTag("logRowsList").performScrollToNode(hasTestTag(tag))
             return

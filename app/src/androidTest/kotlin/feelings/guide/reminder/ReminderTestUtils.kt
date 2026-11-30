@@ -53,6 +53,18 @@ object ReminderTestUtils {
     fun awaitNotification(questionId: Long, shown: Boolean = true, timeoutMillis: Long = 5000): Boolean =
         await(timeoutMillis) { (findNotification(questionId) != null) == shown }
 
+    /**
+     * Removes this app's notifications and waits until they're gone. Cancelling is asynchronous and
+     * question ids are reused across tests' fresh databases, so a notification still being removed
+     * after one test could otherwise be mistaken for the next test's.
+     */
+    fun clearNotifications() {
+        notificationManager.cancelAll()
+        check(await(5000) { notificationManager.activeNotifications.isEmpty() }) {
+            "Notifications from an earlier test weren't removed"
+        }
+    }
+
     /** Deadlines use elapsed time: emulators can jump the wall clock while syncing after boot. */
     fun await(timeoutMillis: Long, condition: () -> Boolean): Boolean {
         val deadline = SystemClock.elapsedRealtime() + timeoutMillis

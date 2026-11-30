@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.google.common.truth.Truth.assertThat
@@ -59,11 +60,21 @@ class ReminderNotificationUITest : BaseComposeUiTest() {
     }
 
     private fun tapNotificationInShade(question: String) {
+        val title = By.text(question)
         device.openNotification()
-        val title = device.wait(Until.findObject(By.text(question)), 10_000)
-        assertThat(title).isNotNull()
-        assertThat(device.hasObject(By.text(str(R.string.notification_reminder_text)))).isTrue()
-        title.click()
+        assertThat(device.wait(Until.hasObject(title), 10_000)).isTrue()
+        assertThat(device.wait(Until.hasObject(By.text(str(R.string.notification_reminder_text))), 5_000)).isTrue()
+        // The shade can rebuild its rows while it opens or regroups notifications, making a title
+        // that was just found stale. That's thrown before anything is tapped, so it's safe to find
+        // the title again and retry.
+        val tapped = ReminderTestUtils.await(10_000) {
+            try {
+                device.findObject(title)?.run { click(); true } ?: false
+            } catch (_: StaleObjectException) {
+                false
+            }
+        }
+        assertThat(tapped).isTrue()
     }
 
     private fun waitUntilAnswerScreenFor(question: String) {

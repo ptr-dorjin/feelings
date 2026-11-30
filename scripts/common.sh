@@ -70,7 +70,33 @@ start_device() {
     echo "Assigned serial: $DEVICE_SERIAL"
 
     wait_for_device
+    wait_for_clock_sync
     echo "Started $device ($DEVICE_SERIAL)"
+}
+
+# On a quick-boot resume, the device clock starts at the time the snapshot was saved and jumps
+# to the current time some seconds later (seen on API 26 and 30). If that happens mid-test, it
+# can set off reminder alarms early, so wait for it before installing or testing anything. Waits
+# rather than setting the clock: `date @<epoch>` is off by the UTC offset on API 26.
+wait_for_clock_sync() {
+    local deadline=$((SECONDS + 60))
+    local device_time offset
+    while true; do
+        device_time=$($ADB -s $DEVICE_SERIAL </dev/null shell date +%s | tr -d '\r')
+        if [[ "$device_time" =~ ^[0-9]+$ ]]; then
+            offset=$((device_time - $(date +%s)))
+            if [[ ${offset#-} -le 5 ]]; then
+                echo "Device clock is in sync"
+                return
+            fi
+        fi
+        if [[ $SECONDS -ge $deadline ]]; then
+            echo "WARNING: device clock is still out of sync (offset: ${offset:-unknown}s), moving on"
+            return
+        fi
+        echo "Waiting for the device clock to sync (offset: ${offset:-unknown}s)"
+        sleep 2
+    done
 }
 
 wait_for_device() {

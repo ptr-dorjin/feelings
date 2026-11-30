@@ -12,6 +12,7 @@ declare -a api_versions=(
     "android-34"
     "android-35"
     "android-36"
+    "android-37.0"
 )
 
 # 1. Download images
